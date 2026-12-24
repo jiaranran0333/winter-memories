@@ -9,7 +9,7 @@ input{background:#122334;color:white;width:100%;box-sizing:border-box}
 button{background:#ffda88;color:#271d0e;margin:16px auto;cursor:pointer}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 </style>
-<form><h1>圣诞回忆树</h1><input type="password" placeholder="输入访问码" aria-label="访问码" required>
+<form><h1>圣诞回忆树</h1><input type="password" inputmode="numeric" maxlength="10" placeholder="输入10位数字访问码" aria-label="访问码" required>
 <button>打开圣诞树</button><p role="status"></p></form>
 <script>
 const form = document.querySelector('form');
@@ -29,8 +29,11 @@ form.onsubmit = async event => {
     button.disabled = true;
     try {
         const code = form.querySelector('input').value.trim();
-        if (!/^[a-zA-Z0-9_-]{43}$/.test(code)) throw new Error('请核对访问码');
-        const key = await crypto.subtle.importKey('raw', decode(code), 'AES-GCM', false, ['decrypt']);
+        if (!/^[0-9]{10}$/.test(code)) throw new Error('请核对访问码');
+        const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+        const wrap=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:1000000,salt:decode('bXLRmbINElAUobJsUoAncw==')},base,{name:'AES-GCM',length:256},false,['decrypt']);
+        const secret=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode('aJ1c5CJFSEfXtJo3')},wrap,decode('LD4MSLvQRm0egfRr9fbmLjKoiwK2yB6h43P5NYm/QGU66Xuae3waLMd2G8Eoj1I8'));
+        const key = await crypto.subtle.importKey('raw', secret, 'AES-GCM', false, ['decrypt']);
         statusLine.textContent = '正在加载回忆…';
         const bytes = new Uint8Array(await (await loadFile('memories.bin')).arrayBuffer());
         const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.subarray(12));
