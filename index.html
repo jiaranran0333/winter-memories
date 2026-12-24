@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>圣诞回忆树</title>
-<style>
+<link rel="modulepreload" href="fir.js"><style>
 body{margin:0;background:#071522;color:#ffe5a8;font:16px system-ui}
 form{margin:25vh auto;width:min(86%,360px);text-align:center}
 input,button{border:1px solid #be9d60;border-radius:9px;padding:14px;font:inherit}
@@ -26,7 +26,7 @@ async function loadFile(path) {
 form.onsubmit = async event => {
     event.preventDefault();
     const button = form.querySelector('button');
-    button.disabled = true;
+    button.disabled = true; statusLine.textContent='正在验证…';
     try {
         const code = form.querySelector('input').value.trim();
         if (!/^[0-9]{4}$/.test(code)) throw new Error('请核对访问码');
@@ -35,18 +35,10 @@ form.onsubmit = async event => {
         const secret=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode('OfKLgwKsvEV0WCMm')},wrap,decode('KHt4+AbdJk5XViFT2uoOB6u/xc/+jo3oEePxWmP8UKl5voWQEteMXr4GOghZjwza'));
         const key = await crypto.subtle.importKey('raw', secret, 'AES-GCM', false, ['decrypt']);
         statusLine.textContent = '正在加载回忆…';
-        const bytes = new Uint8Array(await (await loadFile('memories.bin')).arrayBuffer());
-        const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.subarray(12));
-        const data = JSON.parse(new TextDecoder().decode(plain));
-        window.photos = {};
-        for (const [name, encoded] of Object.entries(data.images)) {
-            const type = name.endsWith('.png') ? 'image/png' : 'image/jpeg';
-            window.photos[name] = URL.createObjectURL(new Blob([decode(encoded)],{type}));
-        }
-        window.music = data.music;
-        const frame = document.createElement('iframe');
+        window.treeKey=key;window.total=12;form.querySelector("input").value="";
+const frame = document.createElement('iframe');
         frame.allow = 'camera; autoplay';
-        frame.src = 'tree.html';
+        frame.src = 'fir.html';
         document.body.append(frame);
         form.remove();
     } catch (error) {
